@@ -1,3 +1,4 @@
+import { parseSql } from "./sql.mjs";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import prisma from "@prisma/prisma-schema-wasm";
@@ -10,7 +11,8 @@ const name = (value) => {
   return value;
 };
 const physical = (item) => name(item.dbName ?? item.name);
-function parse(schema) {
+function parse(schema, dialect) {
+  if (/\.sql$/i.test(schema)) return parseSql(read(schema), dialect);
   const prismaSchema = read(schema);
   if (/^[^/\n]*@ignore\b/m.test(prismaSchema))
     throw Error("Ignored fields/models require a separate design schema");
@@ -68,8 +70,8 @@ function parse(schema) {
   return { tables, edges };
 }
 function describe(source, root) {
-  const { tables, edges } = parse(resolve(root, source.schema));
-  const base = source.base ? parse(resolve(root, source.base)).tables : null;
+  const { tables, edges } = parse(resolve(root, source.schema), source.dialect);
+  const base = source.base ? parse(resolve(root, source.base), source.dialect).tables : null;
   const changes = new Map(Object.entries(source.changes ?? {}));
   for (const key of changes.keys())
     if (!tables.has(key)) throw Error("Unknown table: " + key);

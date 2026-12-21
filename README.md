@@ -5,7 +5,7 @@
 | スキルと使い方 | こんなときに | 実行環境 |
 | --- | --- | --- |
 | [sora-ame-kasa](skills/sora-ame-kasa/) | 調査結果を、結論・事実・解釈・行動に整理したい | Markdown のみ |
-| [db-design-er](skills/db-design-er/) | Prisma の変更前後を比較し、関連テーブルを図で確認したい | Node.js 22 以上、npm |
+| [db-design-er](skills/db-design-er/) | SQL DDL や Prisma スキーマの変更前後を比較し、関連テーブルを図で確認したい | Node.js 22 以上、npm |
 
 ## 導入
 

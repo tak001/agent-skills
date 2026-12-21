@@ -97,3 +97,49 @@ test("unknown annotations fail before publishing", (t) => {
     assert.throws(() => result.read("index.html"), { code: "ENOENT" });
   }
 });
+
+import { parseSql } from "./sql.mjs";
+
+const original = "CREATE TABLE books (id INTEGER PRIMARY KEY, title VARCHAR(80) NOT NULL);";
+const revised = `
+CREATE TABLE chapters (
+  book_id INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  PRIMARY KEY (book_id, seq),
+  FOREIGN KEY (book_id) REFERENCES books(id)
+);
+CREATE TABLE books (id INTEGER PRIMARY KEY, title VARCHAR(120), code INT UNIQUE);`;
+
+for (const dialect of ["postgresql", "mysql", "sqlite"]) {
+  test(dialect + " DDL renders a diff with forward references", (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), "diagram-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    const sources = [{ name: "library", dialect, schema: "after.sql", base: "before.sql" }];
+    writeFileSync(join(cwd, "before.sql"), original);
+    writeFileSync(join(cwd, "after.sql"), revised);
+    writeFileSync(join(cwd, "input.json"), JSON.stringify({ sources }));
+    const result = spawnSync(process.execPath, [
+      fileURLToPath(new URL("./generate.mjs", import.meta.url)), "input.json", "out",
+    ], { cwd, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    const html = readFileSync(join(cwd, "out/index.html"), "utf8");
+    const [d] = JSON.parse(html.match(/id="diagram-data">([\s\S]*?)<\/script>/)[1]).db;
+    assert.deepEqual(d.t.books.title, ["VARCHAR(120)", true, ""]);
+    assert.deepEqual(d.t.books.code, ["INT", true, "UQ"]);
+    assert.deepEqual(d.t.chapters.book_id, ["INTEGER", false, "PK FK"]);
+    assert.deepEqual(d.changes.books.columns, ["title", "code"]);
+    assert.ok(d.changes.chapters.added);
+    assert.deepEqual(d.e, [["chapters", "books", "book_id", "id", false, true]]);
+    assert.equal(d.s[1], readFileSync(join(cwd, "out/library.svg"), "utf8"));
+  });
+}
+
+test("inline SQL references and invalid input", () => {
+  const child = "CREATE TABLE covers (book_id INTEGER UNIQUE REFERENCES books(id));";
+  assert.deepEqual(parseSql(original + child).edges,
+    [["covers", "books", "book_id", "id", true, false]]);
+  assert.throws(() => parseSql(child), /Unknown foreign key target/);
+  assert.throws(() => parseSql(original + " SELECT 1;"), /CREATE TABLE/);
+  assert.throws(() => parseSql(original, "unknown"), /dialect/);
+  assert.throws(() => parseSql(original + original), /Duplicate table/);
+});
