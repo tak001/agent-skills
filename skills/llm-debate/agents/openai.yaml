@@ -1,0 +1,3 @@
+interface:
+  display_name: "LLM Debate"
+  short_description: "Run a three-model debate and moderate in the current chat"

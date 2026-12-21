@@ -1,0 +1,4 @@
+interface:
+  display_name: "実コードで追う処理の流れ"
+  short_description: "呼び出し順を図と実コードでたどり、処理の分岐や保存先までチャットで解説します"
+  default_prompt: "$code-walkthrough で指定した機能の流れを、実コードと図を交えて順番に解説してください。"
