@@ -143,3 +143,18 @@ test("inline SQL references and invalid input", () => {
   assert.throws(() => parseSql(original, "unknown"), /dialect/);
   assert.throws(() => parseSql(original + original), /Duplicate table/);
 });
+test("new columns, missing notes and obsolete physical names", (t) => {
+  const note = { usage: "棚で数える", why: "欠品を判別する" };
+  const result = run(t, { products: { columnNotes: { quantity: note } } });
+  assert.equal(result.status, 0, result.stderr);
+  const [d] = JSON.parse(
+    result.read("index.html").match(/id="diagram-data">([\s\S]*?)<\/script>/)[1],
+  ).db;
+  assert.deepEqual(d.changes.products.newColumns, ["quantity"]);
+  assert.deepEqual(d.changes.Line.newColumns, ["id", "productId"]);
+  assert.deepEqual(d.changes.products.columnNotes.quantity, note);
+  assert.match(result.stderr, /Missing column note: Line.productId/);
+  assert.doesNotMatch(result.stderr, /Missing column note: products/);
+  for (const columnNotes of [{ legacy: note }, { quantity: { ...note, why: " " } }])
+    assert.notEqual(run(t, { products: { columnNotes } }).status, 0);
+});

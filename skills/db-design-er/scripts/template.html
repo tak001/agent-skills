@@ -107,6 +107,17 @@
       border-bottom: 1px solid #e5edf4;
       padding: 6px 2px;
     }
+    .note-toggle { display: block; font-size: 13px; padding: 6px 0; }
+    aside:has(.note-toggle input:not(:checked)) .column-note { display: none; }
+    .column-note td:last-child {
+      text-align: left;
+      background: #f2f8fa;
+      padding: 8px 10px;
+      font: 13px/1.65 system-ui;
+      overflow-wrap: anywhere;
+      color: #25405a;
+    }
+    .column-note b { font-size: 12px; color: #046959; margin-right: 6px; }
     td:last-child {
       text-align: right;
       color: #50647a;
@@ -270,6 +281,15 @@
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;");
+    function columnNote(info, name) {
+      const note = info?.columnNotes?.[name];
+      const added = info?.newColumns.includes(name);
+      if (!added && !note) return "";
+      const text = note
+        ? "<b>用途</b>" + esc(note.usage) + "<br><b>必要な理由</b>" + esc(note.why)
+        : "用途・必要な理由は未確認です。保存処理と参照元を確認してください。";
+      return '<tr class="column-note"><td colspan="2">' + text + "</td></tr>";
+    }
     function details(info) {
       if (!info) return "";
       const indexes = (info.indexes ?? [])
@@ -338,7 +358,7 @@
         " 本</h2><small>PK 主キー　FK 外部キー　UQ 一意　? NULL可<br>○ 任意　縦線 1　鳥の足 多</small>";
       if (!n)
         side.innerHTML +=
-          "<p>表を選ぶと参照先と参照元が強調され、全カラムがここに表示されます。</p><h2>今回の変更</h2>" +
+          "<p>表を選ぶと参照先と参照元が強調され、全カラムが表示されます。用途・必要な理由はチェックを入れると読めます。</p><h2>今回の変更</h2>" +
           Object.entries(d.changes)
             .map(([a, info]) =>
               link(
@@ -370,7 +390,7 @@
                 "</td><td>" +
                 esc(t) +
                 (q ? "?" : "") +
-                "</td></tr>",
+                "</td></tr>" + columnNote(info, c),
             )
             .join("") +
           "</table>";
@@ -379,6 +399,9 @@
           "<h2>" +
           n +
           "</h2>" +
+          (info?.newColumns.length || Object.keys(info?.columnNotes ?? {}).length
+            ? '<label class="note-toggle"><input type="checkbox"> カラムの用途・必要な理由を表示</label>'
+            : "") +
           columns +
           details(info) +
           "<h2>関連テーブル</h2>" +

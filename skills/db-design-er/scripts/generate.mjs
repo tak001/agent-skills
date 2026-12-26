@@ -86,6 +86,18 @@ function describe(source, root) {
         JSON.stringify(previous[k]) !== JSON.stringify(table.columns[k]),
     );
     const columns = [...new Set([...changed, ...(info.columns ?? [])])];
+    const newColumns = Object.keys(table.columns).filter(
+      (k) => added || (previous && !Object.hasOwn(previous, k)),
+    );
+    for (const [k, note] of Object.entries(info.columnNotes ?? {})) {
+      if (!Object.hasOwn(table.columns, k))
+        throw Error("Unknown column: " + id + "." + k);
+      if (![note?.usage, note?.why].every((v) => typeof v === "string" && v.trim()))
+        throw Error("Expected usage and why: " + id + "." + k);
+    }
+    for (const k of newColumns)
+      if (!Object.hasOwn(info.columnNotes ?? {}, k))
+        console.warn("Missing column note: " + id + "." + k);
     for (const k of columns)
       if (!Object.hasOwn(table.columns, k))
         throw Error("Unknown column: " + id + "." + k);
@@ -98,7 +110,7 @@ function describe(source, root) {
       (k) => !Object.hasOwn(table.columns, k),
     );
     if (added || columns.length || removed.length || changes.has(id))
-      changes.set(id, { ...info, added, columns, removed });
+      changes.set(id, { ...info, added, columns, newColumns, removed });
   }
   return {
     name: source.name,
