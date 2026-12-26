@@ -94,6 +94,12 @@ function describe(source, root) {
         throw Error("Unknown column: " + id + "." + k);
       if (![note?.usage, note?.why].every((v) => typeof v === "string" && v.trim()))
         throw Error("Expected usage and why: " + id + "." + k);
+      const sites = note.callSites;
+      if (sites === undefined)
+        console.warn("Missing call sites: " + id + "." + k);
+      else if (!Array.isArray(sites) || !sites.length ||
+               !sites.every((site) => typeof site === "string" && site.trim()))
+        throw Error("Expected non-empty callSites: " + id + "." + k);
     }
     for (const k of newColumns)
       if (!Object.hasOwn(info.columnNotes ?? {}, k))

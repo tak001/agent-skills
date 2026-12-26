@@ -153,6 +153,7 @@ test("new columns, missing notes and obsolete physical names", (t) => {
   assert.deepEqual(d.changes.products.newColumns, ["quantity"]);
   assert.deepEqual(d.changes.Line.newColumns, ["id", "productId"]);
   assert.deepEqual(d.changes.products.columnNotes.quantity, note);
+  assert.match(result.stderr, /Missing call sites: products.quantity/);
   assert.match(result.stderr, /Missing column note: Line.productId/);
   assert.doesNotMatch(result.stderr, /Missing column note: products/);
   for (const columnNotes of [{ legacy: note }, { quantity: { ...note, why: " " } }])
@@ -169,4 +170,20 @@ test("row unit precedes relationship rationale and missing annotations are flagg
   const html = result.read("index.html");
   assert.match(html, /1行の単位[\s\S]*関連付ける理由[\s\S]*esc\(info.description\)/);
   assert.match(run(t, { products: { rowUnit: " " } }).stderr, /Invalid rowUnit/);
+});
+
+test("column call sites preserve multiple paths and reject malformed values", (t) => {
+  const build = (callSites) => run(t, { products: { columnNotes: {
+    quantity: { usage: "棚で数える", why: "欠品を判別する", callSites },
+  } } });
+  const sites = ["参照 GetStock → readStock", "更新 SetStock → writeStock"];
+  const result = build(sites);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /Missing call sites/);
+  const [d] = JSON.parse(
+    result.read("index.html").match(/id="diagram-data">([\s\S]*?)<\/script>/)[1],
+  ).db;
+  assert.deepEqual(d.changes.products.columnNotes.quantity.callSites, sites);
+  for (const invalid of [null, [], "GetStock", [" "], ["GetStock", 1]])
+    assert.match(build(invalid).stderr, /Expected non-empty callSites/);
 });
