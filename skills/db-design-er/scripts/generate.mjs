@@ -109,8 +109,25 @@ function describe(source, root) {
     const removed = Object.keys(previous ?? {}).filter(
       (k) => !Object.hasOwn(table.columns, k),
     );
+    const referenceOnly = previous && info.from && Object.keys(info).length === 1;
+    if (referenceOnly && !columns.length && !removed.length) {
+      changes.delete(id);
+      continue;
+    }
     if (added || columns.length || removed.length || changes.has(id))
       changes.set(id, { ...info, added, columns, newColumns, removed });
+  }
+  for (const [id, info] of changes) {
+    const related = edges.some(([a, b]) => a === id || b === id) ||
+      refs.some(([a, b]) => a === id || b === id);
+    for (const key of ["rowUnit", "relationReason"]) {
+      if (info[key] !== undefined && (typeof info[key] !== "string" || !info[key].trim()))
+        throw Error("Invalid " + key + ": " + id);
+      if (!info[key] && (key === "rowUnit" || related)) {
+        console.warn("Missing " + key + ": " + id);
+        info[key] = "未確認";
+      }
+    }
   }
   return {
     name: source.name,

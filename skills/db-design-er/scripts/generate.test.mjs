@@ -158,3 +158,15 @@ test("new columns, missing notes and obsolete physical names", (t) => {
   for (const columnNotes of [{ legacy: note }, { quantity: { ...note, why: " " } }])
     assert.notEqual(run(t, { products: { columnNotes } }).status, 0);
 });
+test("row unit precedes relationship rationale and missing annotations are flagged", (t) => {
+  const result = run(t, {
+    products: { rowUnit: "商品ごと", relationReason: "明細別に商品を特定" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Missing rowUnit: Line/);
+  assert.match(result.stderr, /Missing relationReason: Line/);
+  assert.doesNotMatch(result.stderr, /Missing (rowUnit|relationReason): products/);
+  const html = result.read("index.html");
+  assert.match(html, /1行の単位[\s\S]*関連付ける理由[\s\S]*esc\(info.description\)/);
+  assert.match(run(t, { products: { rowUnit: " " } }).stderr, /Invalid rowUnit/);
+});

@@ -193,6 +193,7 @@
       margin: 5px 0;
       line-height: 1.5;
     }
+    .related[data-n] { text-align: left; overflow-wrap: anywhere; }
     .related span {
       display: block;
       color: #526d87;
@@ -290,6 +291,13 @@
         : "用途・必要な理由は未確認です。保存処理と参照元を確認してください。";
       return '<tr class="column-note"><td colspan="2">' + text + "</td></tr>";
     }
+    function tableSummary(info) {
+      const lines = ["<strong>1行の単位</strong>　" + esc(info.rowUnit)];
+      if (info.relationReason)
+        lines.push("<strong>関連付ける理由</strong>　" + esc(info.relationReason));
+      if (info.description) lines.push(esc(info.description));
+      return lines.join("<br>");
+    }
     function details(info) {
       if (!info) return "";
       const indexes = (info.indexes ?? [])
@@ -298,9 +306,6 @@
         )
         .join("");
       return (
-        "<p>" +
-        esc(info.description ?? "") +
-        "</p>" +
         (info.removed.length
           ? "<p>削除列　" + info.removed.join(", ") + "</p>"
           : "") +
@@ -359,13 +364,14 @@
       if (!n)
         side.innerHTML +=
           "<p>表を選ぶと参照先と参照元が強調され、全カラムが表示されます。用途・必要な理由はチェックを入れると読めます。</p><h2>今回の変更</h2>" +
+          (!Object.keys(d.changes).length && !d.deleted.length ? "<p>変更対象はありません。</p>" : "") +
           Object.entries(d.changes)
             .map(([a, info]) =>
               link(
                 '<b style="font-size:13px">' +
                   a +
                   "</b><span>" +
-                  esc(info.description ?? "") +
+                  tableSummary(info) +
                   "</span>",
                 a,
               ),
@@ -399,6 +405,7 @@
           "<h2>" +
           n +
           "</h2>" +
+          (info ? "<p>" + tableSummary(info) + "</p>" : "") +
           (info?.newColumns.length || Object.keys(info?.columnNotes ?? {}).length
             ? '<label class="note-toggle"><input type="checkbox"> カラムの用途・必要な理由を表示</label>'
             : "") +
